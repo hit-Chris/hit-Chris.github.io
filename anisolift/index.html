@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AnisoLift: Anisotropic Latent Representations for Coarse Particle Liquid Enhancement</title>
+<meta name="description" content="AnisoLift enriches each particle of a coarse liquid simulation with a residual state correction and a learned anisotropic ellipsoidal footprint, without adding particles or re-running the solver.">
+<meta property="og:title" content="AnisoLift: Anisotropic Latent Representations for Coarse Particle Liquid Enhancement">
+<meta property="og:description" content="Enhancing coarse particle liquid simulations at a fixed particle budget with learned anisotropic footprints.">
+<meta property="og:image" content="https://hit-chris.github.io/anisolift/assets/dam_velocity.jpg">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="venue">ICLR 2027</p>
+    <h1><span class="name">AnisoLift</span>: Anisotropic Latent Representations for Coarse Particle Liquid Enhancement</h1>
+
+    <p class="authors">
+      <a href="https://hit-chris.github.io/">Zhengqing Gao</a><sup>1</sup>,
+      Huaxi Huang<sup>2</sup>,
+      Runqi Lin<sup>3</sup>,
+      Yuanyuan Wang<sup>1</sup>,
+      Meng Li<sup>4</sup>,
+      Xi Zhou<sup>2</sup>,
+      Mingming Gong<sup>5</sup>,
+      Xiao Sun<sup>2</sup>
+    </p>
+    <p class="affil">
+      <span><sup>1</sup>MBZUAI</span>
+      <span><sup>2</sup>Shanghai Artificial Intelligence Laboratory</span>
+      <span><sup>3</sup>University of Oxford</span>
+      <span><sup>4</sup>The Hong Kong University of Science and Technology</span>
+      <span><sup>5</sup>The University of Melbourne</span>
+    </p>
+
+    <nav class="btns" aria-label="Paper links">
+      <a class="btn primary" href="https://openreview.net/forum?id=5kBkgGHrpU">Paper (OpenReview)</a>
+      <a class="btn" href="https://openreview.net/pdf?id=5kBkgGHrpU">PDF</a>
+      <a class="btn" href="#results">Results</a>
+      <a class="btn" href="#bibtex">BibTeX</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="wrap">
+  <figure class="wide">
+    <a href="assets/dam_velocity.jpg"><img src="assets/dam_velocity.jpg" width="2165" height="957" alt="2D dam break at three time instants. Rows show the coarse particles, the AnisoLift-corrected particles drawn with their ellipses, and the high-resolution reference, coloured by velocity magnitude."></a>
+    <figcaption><b>Same particles, richer state.</b> A 2D dam break at three time instants, coloured by velocity magnitude. Top: the coarse simulation. Middle: the same coarse particles after AnisoLift, each drawn with its learned anisotropic footprint. Bottom: the high-resolution reference.</figcaption>
+  </figure>
+
+  <ul class="facts">
+    <li><b>Fixed budget</b><span>The enhanced state keeps exactly the coarse particle count. No particles are added.</span></li>
+    <li><b>Solver untouched</b><span>A frame-wise post-process of a precomputed coarse trajectory, with no differentiable or closed-loop rollout.</span></li>
+    <li><b>&lt; 1 ms</b><span>Post-processing cost per frame, under 0.1% of the time the coarse solver spends on the same frame.</span></li>
+  </ul>
+</section>
+
+<section class="wrap narrow" id="abstract">
+  <h2>Abstract</h2>
+  <p>Particle-based liquid simulation is widely used in graphics and physical modeling, but high-resolution rollouts remain computationally expensive. Consequently, many methods aim to recover fine-scale dynamics and dense transport patterns from coarse particle simulations. However, these methods typically rely on additional particle generation, which still incurs considerable computational overhead and leads to poor representation. To this end, we propose AnisoLift, a structured latent closure framework that augments each coarse particle with learnable anisotropic ellipsoidal components. This allows the model to capture directional local structure from the underlying high-resolution flow without introducing extra particles. Given a coarse simulation, our model predicts residual corrections to particle states to bring the updated state closer to the aligned high-resolution teacher. Our training objective jointly supervises particle dynamics and anisotropic geometric structure, encouraging consistency with the reference particle states and local geometric structure. Experiments show that our approach enhances coarse liquid simulations through improving fidelity to fully resolved flow behavior.</p>
+</section>
+
+<section class="wrap" id="method">
+  <h2>Method</h2>
+  <figure class="wide">
+    <a href="assets/overview.jpg"><img src="assets/overview.jpg" width="1175" height="515" loading="lazy" alt="Overview diagram: a coarse solver trajectory enters a small network with a residual head and a geometry head, which outputs position and velocity corrections and a covariance per particle. A high-resolution reference is aggregated offline into supervision targets used only in training."></a>
+    <figcaption><b>Overview.</b> From the features of each coarse particle, the model predicts current-frame residuals for position and velocity and an anisotropic covariance. The high-resolution reference is used only during training, to build local supervision targets.</figcaption>
+  </figure>
+
+  <div class="steps">
+    <article>
+      <span class="num">1</span>
+      <h3>Pair</h3>
+      <p>A coarse and a high-resolution trajectory of the same scene are generated with the same solver, SPH or MPS, and saved at identical physical times. After that the solver is never called again.</p>
+    </article>
+    <article>
+      <span class="num">2</span>
+      <h3>Align</h3>
+      <p>Coarse and reference particles have no one-to-one correspondence. Reference particles are aggregated locally around each coarse particle, giving it a target position, a target velocity and a target covariance.</p>
+    </article>
+    <article>
+      <span class="num">3</span>
+      <h3>Lift</h3>
+      <p>A small per-particle network predicts the residual correction and the ellipsoidal footprint, trained with losses on particle state, local geometry and fluid kinetic energy.</p>
+    </article>
+  </div>
+
+  <figure class="wide">
+    <a href="assets/targets.jpg"><img src="assets/targets.jpg" width="1585" height="656" loading="lazy" alt="Diagram of coarse-supported target construction: reference particles near a coarse particle are aggregated into a target position, velocity and covariance."></a>
+    <figcaption><b>Coarse-supported targets.</b> Nearby reference particles are aggregated around each coarse particle to form its aligned supervision targets.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap" id="results">
+  <h2>Results</h2>
+  <p class="lead narrow-text">AnisoLift is evaluated on Taylor–Green vortex, dam break, lid-driven cavity and reverse Poiseuille flow in 2D and 3D, on trajectories generated with SPH and with MPS.</p>
+
+  <figure class="wide">
+    <a href="assets/dam_uniform.jpg"><img src="assets/dam_uniform.jpg" width="2149" height="678" loading="lazy" alt="2D dam break rendered in a single colour: coarse particles, AnisoLift footprints and the reference at three time instants."></a>
+    <figcaption><b>2D dam break, uniform rendering.</b> With the learned footprints, the same coarse particles show the cavity that opens as the wave falls back at t = 0.50T, which the coarse discs do not resolve.</figcaption>
+  </figure>
+
+  <div class="grid2 pair">
+    <figure>
+      <a href="assets/ldc2d.jpg"><img src="assets/ldc2d.jpg" width="1800" height="777" loading="lazy" alt="2D lid-driven cavity: coarse, AnisoLift and reference states at four time instants."></a>
+      <figcaption><b>2D lid-driven cavity.</b> Coarse points are replaced by anisotropic footprints at the same particle count.</figcaption>
+    </figure>
+    <figure>
+      <a href="assets/rpf2d.jpg"><img src="assets/rpf2d.jpg" width="1676" height="1315" loading="lazy" alt="2D reverse Poiseuille flow: coarse, AnisoLift and reference states at three time instants."></a>
+      <figcaption><b>2D reverse Poiseuille flow.</b> Coarse, AnisoLift and reference states, coloured by velocity magnitude.</figcaption>
+    </figure>
+  </div>
+
+  <div class="tablecard full">
+    <h3>2D dam break: baselines trained on the same targets</h3>
+    <div class="scroll">
+    <table>
+      <thead><tr><th class="l">Method</th><th>Position MSE ↓</th><th>Velocity MSE ↓</th><th>Kinetic-energy MSE ↓</th><th>Chamfer ↓</th><th>Occupancy IoU ↑</th></tr></thead>
+      <tbody>
+        <tr><td class="l">Coarse</td><td>2.571e-3</td><td>3.567e-2</td><td>2.489e-4</td><td>0.0431</td><td>0.708</td></tr>
+        <tr><td class="l">Laplacian smoothing (Yu &amp; Turk)</td><td>2.333e-3</td><td>3.308e-2</td><td>2.705e-4</td><td>0.0440</td><td>0.706</td></tr>
+        <tr class="g"><td class="l">Kernel regression</td><td>1.122e-3</td><td>1.560e-2</td><td>2.761e-4</td><td>0.0361</td><td>0.780</td></tr>
+        <tr><td class="l">GNS corrector</td><td>9.030e-4</td><td>1.559e-2</td><td>8.81e-5</td><td>0.0357</td><td>0.782</td></tr>
+        <tr class="g ours"><td class="l">AnisoLift, MLP 2×64</td><td>1.104e-3</td><td>2.255e-2</td><td>1.249e-4</td><td>0.0363</td><td>0.768</td></tr>
+        <tr class="ours"><td class="l">AnisoLift, MLP 4×256</td><td class="best">8.920e-4</td><td class="best">1.422e-2</td><td class="best">7.730e-5</td><td class="best">0.0347</td><td class="best">0.786</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="tnote">SPH trajectories. Learned models are means over three seeds. Laplacian smoothing takes the best of 18 settings per column. Chamfer distance and occupancy IoU are measured against the high-resolution reference.</p>
+  </div>
+
+  <div class="tables">
+    <div class="tablecard">
+      <h3>Surface-level diagnostics on 2D dam break</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th class="l">Solver</th><th class="l">State</th><th>IoU ↑</th><th>F1 ↑</th><th>Height MAE ↓</th></tr></thead>
+        <tbody>
+          <tr class="g"><td rowspan="2">SPH</td><td class="l">Coarse</td><td>0.6433</td><td>0.7811</td><td>0.0811</td></tr>
+          <tr class="ours"><td class="l">AnisoLift</td><td class="best">0.8730</td><td class="best">0.9321</td><td class="best">0.0543</td></tr>
+          <tr class="g"><td rowspan="2">MPS</td><td class="l">Coarse</td><td>0.3161</td><td>0.4739</td><td>0.0827</td></tr>
+          <tr class="ours"><td class="l">AnisoLift</td><td class="best">0.7440</td><td class="best">0.8523</td><td class="best">0.0618</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Occupancy IoU and F1 of the fluid region, and mean absolute error of the free-surface height profile.</p>
+    </div>
+    <div class="tablecard">
+      <h3>What the ellipsoids add</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th class="l">Centers + covariance</th><th>IoU ↑</th><th>F1 ↑</th></tr></thead>
+        <tbody>
+          <tr><td class="l">Coarse + Yu &amp; Turk</td><td>0.735</td><td>0.847</td></tr>
+          <tr><td class="l">Corrected + Yu &amp; Turk</td><td>0.826</td><td>0.904</td></tr>
+          <tr><td class="l">Corrected + isotropic</td><td>0.844</td><td>0.924</td></tr>
+          <tr class="ours"><td class="l">Corrected + predicted ellipsoids</td><td class="best">0.873</td><td class="best">0.932</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Occupancy reconstruction on 2D dam break, mean over three runs. The last three rows share the same corrected centers and differ only in the covariance.</p>
+    </div>
+    <div class="tablecard">
+      <h3>Coarser inputs gain more</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th class="l">Coarse particles</th><th>Position</th><th>Velocity</th><th>Kinetic energy</th></tr></thead>
+        <tbody>
+          <tr><td class="l">484</td><td class="best">74.1%</td><td>13.6%</td><td>15.0%</td></tr>
+          <tr><td class="l">1225</td><td>54.7%</td><td>13.2%</td><td>14.4%</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Relative reduction in MSE over the coarse state on 2D Taylor–Green vortex, with the reference fixed at 2500 particles.</p>
+    </div>
+    <div class="tablecard">
+      <h3>Cost per frame</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th class="l">Stage</th><th>2D dam break</th><th>3D Taylor–Green</th></tr></thead>
+        <tbody>
+          <tr class="ours"><td class="l">AnisoLift post-processing</td><td class="best">0.586 ms</td><td class="best">0.566 ms</td></tr>
+          <tr><td class="l">Coarse solver</td><td>1,680 ms</td><td>593 ms</td></tr>
+          <tr><td class="l">High-resolution solver</td><td>2,023 ms</td><td>2,482 ms</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Wall-clock time per frame with JAX-SPH on one NVIDIA H200. Post-processing includes feature extraction, the MLP forward pass and writing the corrections back.</p>
+    </div>
+  </div>
+
+  <figure class="wide">
+    <a href="assets/surface.jpg"><img src="assets/surface.jpg" width="1788" height="875" loading="lazy" alt="Fluid-region contours and free-surface height profiles of the 2D dam break for the reference, AnisoLift and the coarse state at three time instants."></a>
+    <figcaption><b>Surface-level view.</b> Fluid-region contour and free-surface height of the 2D dam break. The corrected state follows the reference more closely than the coarse state at early and late stages.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap narrow" id="bibtex">
+  <h2>BibTeX</h2>
+  <div class="bib">
+    <button type="button" id="copy" aria-label="Copy BibTeX">Copy</button>
+<pre id="bib"><code>@inproceedings{gao2027anisolift,
+  title     = {AnisoLift: Anisotropic Latent Representations for
+               Coarse Particle Liquid Enhancement},
+  author    = {Gao, Zhengqing and Huang, Huaxi and Lin, Runqi and
+               Wang, Yuanyuan and Li, Meng and Zhou, Xi and
+               Gong, Mingming and Sun, Xiao},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027},
+  url       = {https://openreview.net/forum?id=5kBkgGHrpU}
+}</code></pre>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 The authors · <a href="https://hit-chris.github.io/">Zhengqing Gao's homepage</a></p>
+  </div>
+</footer>
+
+<script>
+document.getElementById('copy').addEventListener('click', function () {
+  var btn = this, text = document.getElementById('bib').innerText;
+  navigator.clipboard.writeText(text).then(function () {
+    btn.textContent = 'Copied';
+    setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+  });
+});
+</script>
+</body>
+</html>
