@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirage2Matter: Real-to-Sim Gaussian World Simulation for Robot Manipulation Data Generation</title>
+<meta name="description" content="Mirage2Matter turns ordinary multi-view video of a robot workspace into an editable, robot-centric Gaussian simulation for manipulation data generation. VLA policies trained on its data transfer zero-shot to real robots.">
+<meta property="og:title" content="Mirage2Matter: Real-to-Sim Gaussian World Simulation for Robot Manipulation Data Generation">
+<meta property="og:description" content="From multi-view video to a simulation-ready world for zero-shot sim-to-real VLA training.">
+<meta property="og:image" content="https://hit-chris.github.io/mirage2matter/assets/teaser.jpg">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="venue">IEEE Robotics and Automation Letters (RA-L), 2026</p>
+    <h1><span class="name">Mirage2Matter</span>: Real-to-Sim Gaussian World Simulation for Robot Manipulation Data Generation</h1>
+
+    <p class="authors">
+      <a href="https://hit-chris.github.io/">Zhengqing Gao</a><sup>1,*</sup>,
+      Ziwen Li<sup>1,2,*</sup>,
+      Xin Wang<sup>2</sup>,
+      Jiaxin Huang<sup>1</sup>,
+      Zhenyang Ren<sup>3</sup>,
+      Mingkai Shao<sup>4</sup>,
+      Hanlue Zhang<sup>1</sup>,
+      Tianyu Huang<sup>3</sup>,
+      Yongkang Cheng<sup>1</sup>,
+      Yandong Guo<sup>2</sup>,
+      Runqi Lin<sup>5</sup>,
+      Yuanyuan Wang<sup>1</sup>,
+      Tongliang Liu<sup>1,3</sup>,
+      Kun Zhang<sup>1,6</sup>,
+      Mingming Gong<sup>1,7</sup>
+    </p>
+    <p class="affil">
+      <span><sup>1</sup>MBZUAI</span>
+      <span><sup>2</sup>AI<sup>2</sup> Robotics</span>
+      <span><sup>3</sup>The University of Sydney</span>
+      <span><sup>4</sup>Independent Researcher</span>
+      <span><sup>5</sup>University of Oxford</span>
+      <span><sup>6</sup>Carnegie Mellon University</span>
+      <span><sup>7</sup>The University of Melbourne</span>
+    </p>
+    <p class="note"><sup>*</sup> Equal contribution</p>
+
+    <nav class="btns" aria-label="Paper links">
+      <a class="btn primary" href="https://arxiv.org/abs/2602.00096">Paper (arXiv)</a>
+      <a class="btn" href="https://arxiv.org/pdf/2602.00096">PDF</a>
+      <a class="btn" href="#video">Video</a>
+      <a class="btn" href="#bibtex">BibTeX</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="wrap">
+  <figure class="wide">
+    <a href="assets/teaser.jpg"><img src="assets/teaser.jpg" width="1523" height="610" alt="Side-by-side frames of the same manipulation scene: the real world, DISCOVERSE, RoboSimGS and Mirage2Matter."></a>
+    <figcaption><b>From photorealistic simulation to real-world execution.</b> The same tabletop scene as seen by the real robot and as rendered by three real-to-sim pipelines. Policies trained entirely on Mirage2Matter data run on the physical robot zero-shot, with no real-world fine-tuning.</figcaption>
+  </figure>
+
+  <ul class="facts">
+    <li><b>Video in</b><span>Workspace and objects, including articulated ones, are reconstructed from the same handheld RGB capture.</span></li>
+    <li><b>12 / 12</b><span>Best or tied against two real-to-sim baselines in every combination of task and VLA backbone.</span></li>
+    <li><b>2 robots</b><span>Evaluated zero-shot on AlphaBot s1 and Franka FR3 across six task families.</span></li>
+  </ul>
+</section>
+
+<section class="wrap narrow" id="abstract">
+  <h2>Abstract</h2>
+  <p>The scalability of embodied intelligence is fundamentally constrained by the scarcity of real-world interaction data. While simulation platforms provide a promising alternative, existing approaches often exhibit a substantial visual and geometric gap to real environments and require specialized hardware for data collection, limiting their practicality at scale.</p>
+  <p>To bridge the simulation-to-real gap, we introduce <b>Mirage2Matter</b>, a robot-centric Gaussian real-to-sim framework that converts ordinary multi-view videos of a robot workspace into an editable simulation environment for manipulation data generation. Mirage2Matter reconstructs photorealistic 3DGS representations of the workspace and manipulable objects, generates collision-ready object geometry for simulation, and aligns visual assets, physical geometry, the robot base, and the egocentric camera in a unified metric frame. This hybrid representation enables photorealistic observation rendering together with collision-aware robot-object interaction.</p>
+  <p>Vision-Language-Action (VLA) models trained with our Mirage2Matter framework outperform representative real-to-sim baselines and narrow the gap to policies trained with real-world demonstrations.</p>
+</section>
+
+<section class="wrap narrow" id="video">
+  <h2>Video</h2>
+  <video class="clip" controls playsinline preload="metadata" poster="assets/overview_poster.jpg" width="960" height="720">
+    <source src="assets/overview.mp4" type="video/mp4">
+    Your browser does not support embedded video. <a href="assets/overview.mp4">Download the video</a>.
+  </video>
+  <p class="vcap">Overview video (2 min, no audio): a grasp-and-move demo in a living-room scene, multi-view capture and 3DGS reconstruction, data generation in the simulator, and zero-shot deployment on the real robot for press button, push banana, grasp bread and grasp banana.</p>
+</section>
+
+<section class="wrap" id="method">
+  <h2>Method</h2>
+  <figure class="wide">
+    <a href="assets/framework.jpg"><img src="assets/framework.jpg" width="2000" height="882" loading="lazy" alt="Pipeline diagram: scene and object reconstruction, world modeling with alignment and calibration, then motion planning and grasp execution to produce data for a VLA model."></a>
+    <figcaption><b>Overview.</b> Scenes and objects are reconstructed from multi-view video with 3DGS, aligned to a robot-centric frame, and composed into one world for collision-aware interaction. Hybrid rendering and motion planning then generate training data for a VLA model.</figcaption>
+  </figure>
+
+  <div class="steps">
+    <article>
+      <span class="num">1</span>
+      <h3>Reconstruct</h3>
+      <p>A short handheld video of the workspace is turned into a scene-level 3DGS. Each manipulable object gets two assets: an object-level 3DGS for appearance, articulated where the object has moving parts, and a watertight generated mesh for collision and contact.</p>
+    </article>
+    <article>
+      <span class="num">2</span>
+      <h3>Align</h3>
+      <p>A calibration board at the robot base gives the reconstruction a metric scale. Scene, objects and the robot's egocentric camera are brought into the simulator's robot-base frame, so rendered views match what the real camera sees.</p>
+    </article>
+    <article>
+      <span class="num">3</span>
+      <h3>Generate</h3>
+      <p>Objects are placed interactively and the simulator executes planned, collision-free motions. The mesh-rendered robot is composited over the 3DGS scene and objects, giving photorealistic egocentric demonstrations at scale.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap" id="alignment">
+  <h2>Keeping simulation and reality aligned</h2>
+  <p class="lead narrow-text">Reconstruction, generated meshes and the robot each start in their own coordinate system. Three alignment steps bring them into one metric, robot-centric world.</p>
+  <div class="grid3">
+    <figure>
+      <a href="assets/align_scene.jpg"><img src="assets/align_scene.jpg" width="705" height="277" loading="lazy" alt="Point clouds of the scene and the robot before and after alignment."></a>
+      <figcaption><b>Scene to robot.</b> Scaled ICP between the calibration-board region and the robot base, applied to the SfM points and camera poses before 3DGS training so the Gaussians are never distorted afterwards. Left: before. Right: after.</figcaption>
+    </figure>
+    <figure>
+      <a href="assets/align_object.jpg"><img src="assets/align_object.jpg" width="671" height="274" loading="lazy" alt="A banana as a red 3DGS point cloud and a blue mesh point cloud, before and after alignment."></a>
+      <figcaption><b>Object 3DGS to mesh.</b> The rendered appearance (red) is registered to the collision mesh (blue), so what the policy sees is where contact happens. Left: before. Right: after.</figcaption>
+    </figure>
+    <figure>
+      <a href="assets/align_camera.jpg"><img src="assets/align_camera.jpg" width="735" height="276" loading="lazy" alt="A real head-camera image next to the simulated rendering from the same viewpoint."></a>
+      <figcaption><b>Egocentric camera.</b> After standard hand-eye calibration, the manipulator appears at the same image position in the real camera view (left) and the simulated rendering (right).</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="wrap" id="results">
+  <h2>Real-robot results</h2>
+  <p class="lead narrow-text">Every simulation-trained policy is deployed on the physical robot zero-shot, without real-world fine-tuning. Baselines render the same simulated trajectories, so differences in success isolate the effect of the simulation pipeline.</p>
+
+  <h3 class="sub">Articulated and contact tasks on Franka FR3</h3>
+  <div class="grid4 clips">
+    <figure>
+      <video class="clip" autoplay muted loop playsinline preload="metadata" poster="assets/franka_pull_drawer_poster.jpg" width="640" height="480"><source src="assets/franka_pull_drawer.mp4" type="video/mp4"></video>
+      <figcaption><b>Pull drawer</b> <span class="speed">14× speed</span></figcaption>
+    </figure>
+    <figure>
+      <video class="clip" autoplay muted loop playsinline preload="metadata" poster="assets/franka_close_laptop_poster.jpg" width="640" height="480"><source src="assets/franka_close_laptop.mp4" type="video/mp4"></video>
+      <figcaption><b>Close laptop</b> <span class="speed">10× speed</span></figcaption>
+    </figure>
+    <figure>
+      <video class="clip" autoplay muted loop playsinline preload="metadata" poster="assets/franka_press_button_poster.jpg" width="640" height="480"><source src="assets/franka_press_button.mp4" type="video/mp4"></video>
+      <figcaption><b>Press button</b> <span class="speed">5× speed</span></figcaption>
+    </figure>
+    <figure>
+      <video class="clip" autoplay muted loop playsinline preload="metadata" poster="assets/franka_turn_knob_poster.jpg" width="640" height="480"><source src="assets/franka_turn_knob.mp4" type="video/mp4"></video>
+      <figcaption><b>Turn knob</b> <span class="speed">12× speed</span></figcaption>
+    </figure>
+  </div>
+  <p class="tnote center">Real-robot execution of the four short-horizon tasks, viewed from the fixed evaluation camera.</p>
+
+  <div class="tablecard full">
+    <h3>Three VLA backbones, three data sources</h3>
+    <div class="scroll">
+    <table>
+      <thead><tr><th>VLA model</th><th class="l">Training data from</th><th>Pull / push drawer</th><th>Close laptop</th><th>Press button</th><th>Turn knob</th></tr></thead>
+      <tbody>
+        <tr class="g"><td rowspan="3">π<sub>0.5</sub></td><td class="l">DISCOVERSE</td><td>40.0</td><td>70.0</td><td>20.0</td><td>60.0</td></tr>
+        <tr><td class="l">RoboSimGS</td><td>60.0</td><td class="best">80.0</td><td>30.0</td><td>80.0</td></tr>
+        <tr><td class="l ours">Mirage2Matter</td><td class="ours">70.0</td><td class="ours">80.0</td><td class="ours">40.0</td><td class="ours">90.0</td></tr>
+        <tr class="g"><td rowspan="3">GR00T N1.7</td><td class="l">DISCOVERSE</td><td>50.0</td><td>50.0</td><td>30.0</td><td>50.0</td></tr>
+        <tr><td class="l">RoboSimGS</td><td>50.0</td><td class="best">100.0</td><td class="best">40.0</td><td>60.0</td></tr>
+        <tr><td class="l ours">Mirage2Matter</td><td class="ours">60.0</td><td class="ours">100.0</td><td class="ours">40.0</td><td class="ours">80.0</td></tr>
+        <tr class="g"><td rowspan="3">SmolVLA</td><td class="l">DISCOVERSE</td><td>35.0</td><td>30.0</td><td>10.0</td><td class="best">60.0</td></tr>
+        <tr><td class="l">RoboSimGS</td><td>50.0</td><td>60.0</td><td>10.0</td><td>50.0</td></tr>
+        <tr><td class="l ours">Mirage2Matter</td><td class="ours">55.0</td><td class="ours">70.0</td><td class="ours">20.0</td><td class="ours">60.0</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="tnote">Success rate (%) over 20 real-robot trials per cell, after fine-tuning each backbone on data generated by each platform with one fixed recipe per backbone. Bold marks the best result for each task and backbone, including ties. Mirage2Matter is best or tied in all 12 combinations and strictly best in 8.</p>
+  </div>
+
+  <h3 class="sub">Grasping and tabletop tasks on AlphaBot s1</h3>
+  <div class="tables">
+    <div class="tablecard">
+      <h3>Grasping: comparison with real-to-sim pipelines</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Object</th><th>DISCOVERSE</th><th>RoboSimGS</th><th class="ours">Mirage2Matter</th><th class="ref">Real-world data</th></tr></thead>
+        <tbody>
+          <tr><td>Banana</td><td>60.0</td><td>76.7</td><td class="ours">80.0</td><td class="ref">96.7</td></tr>
+          <tr><td>Croissant</td><td>66.7</td><td>76.7</td><td class="ours">86.7</td><td class="ref">90.0</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Success rate (%) over 30 trials, PosA-VLA. Simulation methods use 300 simulated demonstrations per object. Training on real-robot demonstrations is a reference upper bound.</p>
+    </div>
+
+    <div class="tablecard">
+      <h3>Other tasks: simulated vs. real training data</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Task</th><th class="ours">Mirage2Matter</th><th class="ref">Real-world data</th></tr></thead>
+        <tbody>
+          <tr><td>Press button</td><td class="ours">93.3</td><td class="ref">96.7</td></tr>
+          <tr><td>Push / pull objects</td><td class="ours">73.3</td><td class="ref">83.3</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Success rate (%) over 30 trials, PosA-VLA. The gap is smaller for visually grounded tasks and larger where friction and sliding matter.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="ablations">
+  <h2>What matters for transfer</h2>
+  <div class="tables">
+    <div class="tablecard">
+      <h3>Object 3DGS vs. mesh-only objects</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Object representation</th><th>Banana</th><th>Croissant</th><th>Average</th></tr></thead>
+        <tbody>
+          <tr><td>Without object 3DGS</td><td>76.7</td><td>80.0</td><td>78.4</td></tr>
+          <tr><td class="ours">With object 3DGS</td><td class="ours">80.0</td><td class="ours">86.7</td><td class="ours">83.4</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Real-robot grasp success rate (%), PosA-VLA.</p>
+    </div>
+
+    <div class="tablecard">
+      <h3>Reconstructed appearance vs. domain randomization</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Object appearance</th><th class="l">Randomization</th><th>Close laptop</th><th>Turn knob</th></tr></thead>
+        <tbody>
+          <tr><td>Textured mesh</td><td class="l">Texture, lighting, colour</td><td>80.0</td><td>75.0</td></tr>
+          <tr><td>3DGS</td><td class="l">Colour</td><td>80.0</td><td>80.0</td></tr>
+          <tr><td class="ours">3DGS</td><td class="l ours">None</td><td class="ours">80.0</td><td class="ours">90.0</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Success rate (%) over 20 trials, π<sub>0.5</sub>. All variants share the same simulated trajectories and training recipe and differ only in rendering.</p>
+    </div>
+
+    <div class="tablecard">
+      <h3>Amount of simulated data</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th>Simulated demonstrations</th><th>Banana</th><th>Croissant</th><th>Average</th></tr></thead>
+        <tbody>
+          <tr><td>50</td><td>46.7</td><td>60.0</td><td>53.4</td></tr>
+          <tr><td>150</td><td>76.7</td><td>86.7</td><td>81.7</td></tr>
+          <tr><td>300</td><td>80.0</td><td>86.7</td><td>83.4</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Real-robot grasp success rate (%), PosA-VLA.</p>
+    </div>
+
+    <div class="tablecard">
+      <h3>Motion planner</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>RRT-Connect</th><th>RRT</th><th>RRT-Connect + TOPP-RA</th></tr></thead>
+        <tbody>
+          <tr><td>Close laptop: RMS joint jerk (rad/s³)</td><td>31.2</td><td>37.2</td><td>4.8</td></tr>
+          <tr><td>Close laptop: success (%)</td><td>85.0</td><td>90.0</td><td>90.0</td></tr>
+          <tr><td>Press button: RMS joint jerk (rad/s³)</td><td>13.1</td><td>15.3</td><td>4.3</td></tr>
+          <tr><td>Press button: success (%)</td><td>40.0</td><td>45.0</td><td>45.0</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">300 simulated episodes per variant on identical object poses, π<sub>0.5</sub>, 20 real-robot trials. Re-timing makes trajectories much smoother, but success stays within one trial, so planner choice does not measurably affect transfer on these tasks.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="qualitative">
+  <h2>Qualitative comparison</h2>
+  <figure class="wide">
+    <a href="assets/qualitative.jpg"><img src="assets/qualitative.jpg" width="1542" height="1193" loading="lazy" alt="Grid of frames from four tasks across four methods."></a>
+    <figcaption>Key frames from task execution. <b>Rows, top to bottom:</b> RoboSimGS, DISCOVERSE, Mirage2Matter, real robot. <b>Columns, left to right:</b> grasp banana, grasp bread, push banana, press button.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap" id="stress">
+  <h2>Stress tests and limitations</h2>
+  <p class="lead narrow-text">We also tried a long-horizon tidying task and button pressing under partial occlusion. Policies fine-tuned on our data failed on both. The clips below instead replay the simulated trajectories open-loop on the real robot, showing that the generated trajectories themselves are executable.</p>
+  <div class="grid2 clips">
+    <figure>
+      <video class="clip" autoplay muted loop playsinline preload="metadata" poster="assets/franka_tidy_table_poster.jpg" width="640" height="480"><source src="assets/franka_tidy_table.mp4" type="video/mp4"></video>
+      <figcaption><b>Long-horizon table tidying</b> <span class="speed">open-loop replay, 16× speed</span></figcaption>
+    </figure>
+    <figure>
+      <video class="clip" autoplay muted loop playsinline preload="metadata" poster="assets/franka_cluttered_poster.jpg" width="640" height="480"><source src="assets/franka_cluttered.mp4" type="video/mp4"></video>
+      <figcaption><b>Press button under partial occlusion</b> <span class="speed">open-loop replay, 2× speed</span></figcaption>
+    </figure>
+  </div>
+  <ul class="limits narrow-text">
+    <li><b>Robot appearance.</b> The workspace and objects are rendered from 3DGS, but the robot body is still rendered from its mesh by the simulator, which leaves a residual appearance mismatch in egocentric views.</li>
+    <li><b>Approximate physics.</b> The simulation models metric scale, collision geometry and approximate contact. It does not identify object-specific friction, compliance or deformation, so the gap is larger for sliding and fine-contact tasks than for visually grounded ones.</li>
+  </ul>
+</section>
+
+<section class="wrap narrow" id="bibtex">
+  <h2>BibTeX</h2>
+  <div class="bib">
+    <button type="button" id="copy" aria-label="Copy BibTeX">Copy</button>
+<pre id="bib"><code>@article{gao2026mirage2matter,
+  title   = {Mirage2Matter: Real-to-Sim Gaussian World Simulation for
+             Robot Manipulation Data Generation},
+  author  = {Gao, Zhengqing and Li, Ziwen and Wang, Xin and Huang, Jiaxin and
+             Ren, Zhenyang and Shao, Mingkai and Zhang, Hanlue and Huang, Tianyu and
+             Cheng, Yongkang and Guo, Yandong and Lin, Runqi and Wang, Yuanyuan and
+             Liu, Tongliang and Zhang, Kun and Gong, Mingming},
+  journal = {IEEE Robotics and Automation Letters},
+  year    = {2026},
+  note    = {Accepted. arXiv:2602.00096}
+}</code></pre>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 The authors · <a href="https://hit-chris.github.io/">Zhengqing Gao's homepage</a></p>
+  </div>
+</footer>
+
+<script>
+document.getElementById('copy').addEventListener('click', function () {
+  var btn = this, text = document.getElementById('bib').innerText;
+  navigator.clipboard.writeText(text).then(function () {
+    btn.textContent = 'Copied';
+    setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+  });
+});
+</script>
+</body>
+</html>
