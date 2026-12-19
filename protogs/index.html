@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ProtoGS: Efficient and High-Quality Rendering with 3D Gaussian Prototypes</title>
+<meta name="description" content="ProtoGS learns 3D Gaussian prototypes that stand in for groups of Gaussian primitives, cutting the number of Gaussians and raising rendering speed while keeping visual quality.">
+<meta property="og:title" content="ProtoGS: Efficient and High-Quality Rendering with 3D Gaussian Prototypes">
+<meta property="og:description" content="Fewer Gaussians, faster rendering, same visual quality: 3D Gaussian prototypes learned with rendering guidance.">
+<meta property="og:image" content="https://hit-chris.github.io/protogs/assets/teaser.jpg">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="venue">arXiv preprint, 2025</p>
+    <h1><span class="name">ProtoGS</span>: Efficient and High-Quality Rendering with 3D Gaussian Prototypes</h1>
+
+    <p class="authors">
+      <a href="https://hit-chris.github.io/">Zhengqing Gao</a><sup>1</sup>,
+      Dongting Hu<sup>2</sup>,
+      Jia-Wang Bian<sup>1</sup>,
+      Huan Fu<sup>3</sup>,
+      Yan Li<sup>1</sup>,
+      Tongliang Liu<sup>1,4</sup>,
+      Mingming Gong<sup>1,2,*</sup>,
+      Kun Zhang<sup>1,5,*</sup>
+    </p>
+    <p class="affil">
+      <span><sup>1</sup>MBZUAI</span>
+      <span><sup>2</sup>University of Melbourne</span>
+      <span><sup>3</sup>Alibaba Group</span>
+      <span><sup>4</sup>The University of Sydney</span>
+      <span><sup>5</sup>Carnegie Mellon University</span>
+    </p>
+    <p class="note"><sup>*</sup> Equal advising</p>
+
+    <nav class="btns" aria-label="Paper links">
+      <a class="btn primary" href="https://arxiv.org/abs/2503.17486">Paper (arXiv)</a>
+      <a class="btn" href="https://arxiv.org/pdf/2503.17486">PDF</a>
+      <a class="btn" href="#results">Results</a>
+      <a class="btn" href="#bibtex">BibTeX</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<section class="wrap">
+  <figure class="wide">
+    <a href="assets/teaser.jpg"><img src="assets/teaser.jpg" width="2000" height="669" alt="The same indoor view rendered by ProtoGS and six other 3DGS methods next to the ground truth, each labelled with its PSNR and FPS."></a>
+    <figcaption><b>Smaller, faster, and just as sharp.</b> One view of the Playroom scene rendered by ProtoGS and six other methods, with PSNR and frame rate under each. ProtoGS reaches 30.36 dB at 272 FPS.</figcaption>
+  </figure>
+
+  <ul class="facts">
+    <li><b>225 FPS</b><span>Average rendering speed across five benchmarks, the highest among the compared methods. 3DGS runs at 125.</span></li>
+    <li><b>45K</b><span>Gaussians on NeRF-Synthetic, against 261K for 3DGS, at a slightly higher PSNR.</span></li>
+    <li><b>57 MB</b><span>Model size on the Playroom scene, against 437 MB for 3DGS.</span></li>
+  </ul>
+</section>
+
+<section class="wrap narrow" id="abstract">
+  <h2>Abstract</h2>
+  <p>3D Gaussian Splatting (3DGS) has made significant strides in novel view synthesis but is limited by the substantial number of Gaussian primitives required, posing challenges for deployment on lightweight devices. Recent methods address this issue by compressing the storage size of densified Gaussians, yet fail to preserve rendering quality and efficiency. To overcome these limitations, we propose ProtoGS to learn Gaussian prototypes to represent Gaussian primitives, significantly reducing the total Gaussian amount without sacrificing visual quality. Our method directly uses Gaussian prototypes to enable efficient rendering and leverage the resulting reconstruction loss to guide prototype learning. To further optimize memory efficiency during training, we incorporate structure-from-motion (SfM) points as anchor points to group Gaussian primitives. Gaussian prototypes are derived within each group by clustering of K-means, and both the anchor points and the prototypes are optimized jointly. Our experiments on real-world and synthetic datasets prove that we outperform existing methods, achieving a substantial reduction in the number of Gaussians, and enabling high rendering speed while maintaining or even enhancing rendering fidelity.</p>
+</section>
+
+<section class="wrap" id="method">
+  <h2>Method</h2>
+  <figure class="wide">
+    <a href="assets/pipeline.jpg"><img src="assets/pipeline.jpg" width="2000" height="1021" loading="lazy" alt="Pipeline diagram: Gaussian primitives are grouped into tiles around SfM points, prototypes are derived within each tile, and the rendering loss of the prototypes is propagated back to the primitives and anchors."></a>
+    <figcaption><b>Overview.</b> Gaussian primitives are assigned to tiles centred on SfM points, prototypes are derived inside each tile, and the image rendered from the prototypes supervises primitives, anchors and assignments. After several rounds the primitives are replaced by the prototypes.</figcaption>
+  </figure>
+
+  <div class="steps">
+    <article>
+      <span class="num">1</span>
+      <h3>Anchor</h3>
+      <p>A random subset of the SfM points serves as anchors. Each Gaussian primitive joins the tile of its nearest anchor, so prototypes can be derived tile by tile with bounded memory.</p>
+    </article>
+    <article>
+      <span class="num">2</span>
+      <h3>Derive prototypes</h3>
+      <p>Inside each tile, K-means clusters the primitives. The cluster centres are the Gaussian prototypes, and a compression ratio sets how many there are.</p>
+    </article>
+    <article>
+      <span class="num">3</span>
+      <h3>Render and refine</h3>
+      <p>The prototypes are rasterized directly. The reconstruction loss, together with the clustering loss, updates primitives, anchors and assignments, so clustering is guided by rendering quality.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap" id="results">
+  <h2>Results</h2>
+  <p class="lead narrow-text">ProtoGS is compared with 3DGS and five compression or compact-representation methods on Mip-NeRF 360, Tanks&amp;Temples, Deep Blending, DTU and NeRF-Synthetic. All methods are run on one NVIDIA A100.</p>
+
+  <div class="tablecard full">
+    <h3>Quality and speed across five benchmarks</h3>
+    <div class="scroll">
+    <table>
+      <thead><tr><th class="l">Method</th><th>Deep Blending</th><th>DTU</th><th>Mip-NeRF 360</th><th>Tanks&amp;Temples</th><th>NeRF-Synthetic</th><th>Train</th><th>FPS ↑</th></tr></thead>
+      <tbody>
+        <tr><td class="l">Eagles</td><td>28.58</td><td>28.54</td><td>27.23</td><td>23.02</td><td>32.53</td><td>25 min</td><td>186</td></tr>
+        <tr><td class="l">CompresGS</td><td>29.46</td><td>28.36</td><td>27.11</td><td>21.87</td><td>31.09</td><td>30 min</td><td>85</td></tr>
+        <tr><td class="l">CompactGS</td><td>29.79</td><td>28.06</td><td>27.08</td><td>23.32</td><td>33.33</td><td>25 min</td><td>199</td></tr>
+        <tr><td class="l">ScaffoldGS</td><td class="best">30.21</td><td>28.99</td><td>28.50</td><td class="best">23.96</td><td class="best">33.68</td><td>22 min</td><td>165</td></tr>
+        <tr><td class="l">LightGS</td><td>29.30</td><td>27.42</td><td>27.16</td><td>23.09</td><td>32.18</td><td>21 min</td><td>186</td></tr>
+        <tr><td class="l">3DGS</td><td>29.58</td><td>28.45</td><td>27.50</td><td>21.99</td><td>33.21</td><td class="best">20 min</td><td>125</td></tr>
+        <tr class="g ours"><td class="l">ProtoGS</td><td>29.71</td><td class="best">31.19</td><td class="best">28.73</td><td>23.59</td><td>33.46</td><td>32 min</td><td class="best">225</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="tnote">PSNR in dB per dataset, average training time and average rendering speed. Bold marks the best value in each column. SSIM and LPIPS are reported in the paper.</p>
+  </div>
+
+  <div class="grid2 pair">
+    <figure>
+      <a href="assets/fps_storage.jpg"><img src="assets/fps_storage.jpg" width="872" height="644" loading="lazy" alt="Scatter plot of rendering speed against storage size, averaged over all datasets, for ProtoGS and five other methods."></a>
+      <figcaption><b>Speed against storage.</b> Averaged over all datasets.</figcaption>
+    </figure>
+    <figure>
+      <a href="assets/psnr_storage.jpg"><img src="assets/psnr_storage.jpg" width="914" height="645" loading="lazy" alt="Scatter plot of PSNR against storage size, averaged over all datasets, for ProtoGS and five other methods."></a>
+      <figcaption><b>Quality against storage.</b> Averaged over all datasets.</figcaption>
+    </figure>
+  </div>
+
+  <div class="tables">
+    <div class="tablecard">
+      <h3>Fewer Gaussians on NeRF-Synthetic</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th class="l">Method</th><th>PSNR ↑</th><th>Primitives ↓</th></tr></thead>
+        <tbody>
+          <tr><td class="l">CompactGS</td><td>33.33</td><td>160K</td></tr>
+          <tr><td class="l">3DGS</td><td>33.21</td><td>261K</td></tr>
+          <tr><td class="l">LightGS</td><td>32.18</td><td>90K</td></tr>
+          <tr class="ours"><td class="l">ProtoGS</td><td class="best">33.45</td><td class="best">45K</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+    <div class="tablecard">
+      <h3>Clustering with rendering guidance</h3>
+      <div class="scroll">
+      <table>
+        <thead><tr><th class="l">Clustering strategy</th><th>PSNR ↑</th><th>SSIM ↑</th><th>LPIPS ↓</th></tr></thead>
+        <tbody>
+          <tr><td class="l">Two stage</td><td>27.62</td><td>0.806</td><td>0.288</td></tr>
+          <tr class="ours"><td class="l">Rendering guided</td><td class="best">28.22</td><td class="best">0.832</td><td class="best">0.252</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="tnote">Mip-NeRF 360. Two stage clusters the primitives first and optimizes the prototypes afterwards.</p>
+    </div>
+  </div>
+
+  <div class="tablecard full">
+    <h3>Number of SfM anchors, Playroom scene</h3>
+    <div class="scroll">
+    <table>
+      <thead><tr><th class="l">Share of SfM points used</th><th>1/5</th><th>1/2</th><th>3/4</th><th>All</th><th class="ref">3DGS</th></tr></thead>
+      <tbody>
+        <tr><td class="l">PSNR (dB)</td><td>30.08</td><td>30.02</td><td>30.08</td><td>29.98</td><td>30.93</td></tr>
+        <tr><td class="l">Training time</td><td>19.5 min</td><td>19.2 min</td><td>20.6 min</td><td>21.2 min</td><td>16.6 min</td></tr>
+        <tr><td class="l">Size</td><td>57 MB</td><td>59 MB</td><td>59 MB</td><td>60 MB</td><td>437 MB</td></tr>
+        <tr><td class="l">FPS</td><td>272</td><td>270</td><td>270</td><td>270</td><td>105</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="tnote">The number of anchors has little effect on quality or speed. On this scene ProtoGS is about 0.9 dB below 3DGS in PSNR at roughly one eighth of the size and more than twice the frame rate.</p>
+  </div>
+</section>
+
+<section class="wrap" id="qualitative">
+  <h2>Qualitative comparison</h2>
+  <figure class="wide tall">
+    <a href="assets/qualitative.jpg"><img src="assets/qualitative.jpg" width="1386" height="1648" loading="lazy" alt="Grid of renderings. Rows from top: ground truth, ProtoGS, 3DGS, ScaffoldGS, Eagles, CompactGS and LightGS. Columns show four scenes with zoomed-in regions in green frames."></a>
+    <figcaption>Rows from top: ground truth, ProtoGS, 3DGS, ScaffoldGS, Eagles, CompactGS and LightGS, on Drjohnson, Playroom, Train and Truck. Green frames mark the zoomed-in regions. The red arrow points to a floater in the 3DGS result.</figcaption>
+  </figure>
+
+  <div class="grid2 pair">
+    <figure>
+      <a href="assets/ellipsoids.jpg"><img src="assets/ellipsoids.jpg" width="1315" height="1052" loading="lazy" alt="Ellipsoid visualizations of 3DGS and ProtoGS next to the ground truth on indoor scenes."></a>
+      <figcaption><b>What the prototypes look like.</b> ProtoGS covers textureless regions with fewer, larger ellipsoids than 3DGS and keeps fine ones where detail is needed.</figcaption>
+    </figure>
+    <figure>
+      <a href="assets/ablation_ratio.jpg"><img src="assets/ablation_ratio.jpg" width="881" height="958" loading="lazy" alt="A building rendered by 3DGS and by ProtoGS at compression ratios 1/6 and 1/12, next to the ground truth."></a>
+      <figcaption><b>Compression ratio.</b> At 1/6 quality matches 3DGS. An aggressive ratio of 1/12 visibly blurs the result.</figcaption>
+    </figure>
+  </div>
+
+  <figure class="wide">
+    <a href="assets/ablation_guidance.jpg"><img src="assets/ablation_guidance.jpg" width="1323" height="369" loading="lazy" alt="A toy bulldozer scene: ground truth, two-stage clustering and rendering-guided clustering."></a>
+    <figcaption><b>Rendering guidance.</b> Two-stage clustering loses texture that rendering-guided clustering preserves.</figcaption>
+  </figure>
+</section>
+
+<section class="wrap narrow" id="bibtex">
+  <h2>BibTeX</h2>
+  <div class="bib">
+    <button type="button" id="copy" aria-label="Copy BibTeX">Copy</button>
+<pre id="bib"><code>@article{gao2025protogs,
+  title   = {ProtoGS: Efficient and High-Quality Rendering with
+             3D Gaussian Prototypes},
+  author  = {Gao, Zhengqing and Hu, Dongting and Bian, Jia-Wang and
+             Fu, Huan and Li, Yan and Liu, Tongliang and
+             Gong, Mingming and Zhang, Kun},
+  journal = {arXiv preprint arXiv:2503.17486},
+  year    = {2025}
+}</code></pre>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>© 2026 The authors · <a href="https://hit-chris.github.io/">Zhengqing Gao's homepage</a></p>
+  </div>
+</footer>
+
+<script>
+document.getElementById('copy').addEventListener('click', function () {
+  var btn = this, text = document.getElementById('bib').innerText;
+  navigator.clipboard.writeText(text).then(function () {
+    btn.textContent = 'Copied';
+    setTimeout(function () { btn.textContent = 'Copy'; }, 1500);
+  });
+});
+</script>
+</body>
+</html>
